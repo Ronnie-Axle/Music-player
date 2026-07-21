@@ -1,0 +1,21 @@
+# Python-generated files
+backend/__pycache__/
+backend/*.py[oc]
+backend/build/
+backend/dist/
+backend/wheels/
+backend/.venv/
+backend/*.egg-info
+
+# Virtual environments
+.venv
+
+#secrets
+.env
+backend/.env
+**/.env
+
+#VS Code settings
+.vscode/
+
+frontend/*.mp3

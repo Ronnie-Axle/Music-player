@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    />
+    <link rel="stylesheet" href="/static/css/player.css" />
+    <title>MUSIC PLAYER</title>
+  </head>
+  <body>
+    <div class="music_player">
+      <h1 id="music_player_title">Music Player</h1>
+
+      <div id="music_player_image">
+        <img
+          id="music_img"
+          src="/static/shopping (1).webp"
+          alt="Music Player"
+          width="300"
+        /><br />
+
+        <div id="song_info">
+          <span class="song_info">Now playing</span><br />
+          <span id="song_title" class="song_info">Song Title</span><br />
+          <span id="artist_name" class="song_info">Artist Name</span><br />
+        </div>
+      </div>
+      <br /><br />
+      <audio id="audio">
+        <!-- <source src="song3.mp3">
+            <source src="song2.mp3">
+            <source src="song1.mp3"> -->
+      </audio>
+
+      <div class="progress">
+        <input
+          type="range"
+          id="progress"
+          value="0.5"
+          step="0.01"
+          min="0"
+          max="100"
+        /><br />
+        <div class="time">
+          <span id="current-time">0:00</span>
+          <span id="duration">0:00</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="prev" class="control-btn">⏮</button>
+        <!-- <button id="play">⏯</button> -->
+        <button id="play"><i class="fa-solid fa-play"></i></button>
+        <button id="next" class="control-btn">⏭</button>
+      </div>
+      <br /><br />
+
+      <div class="volume">
+        <i class="volume_icon">🔊</i>
+        <input
+          type="range"
+          id="volume1"
+          min="0"
+          max="1"
+          step="0.01"
+          value="0.5"
+        />
+      </div>
+    </div>
+
+    <script src="/static/js/player.js"></script>
+  </body>
+</html>

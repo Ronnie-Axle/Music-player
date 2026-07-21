@@ -1,0 +1,145 @@
+#music_player_title{
+    text-align: center;
+    color: white;
+    font-family: 'Arial', sans-serif;
+    font-size: 30px;
+}
+
+#song_info{
+    text-align: center;
+    color: white;
+    font-family: 'Arial', sans-serif;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.music_player{
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    border: solid 2px black;
+    background: linear-gradient(to right, #562380, #137c7c);
+    border-radius: 20px;
+    height: auto;
+    /* height: 600px; */
+    max-width: 400px;
+    width: 90%;
+    margin: 20px auto;
+
+}
+
+.controls{
+    display: flex;
+    align-items: center;
+    justify-content:space-evenly;
+    gap: 45px;  
+}
+
+#play{
+    border-radius: 35px;
+    border: none;
+    background-color: #eeeaf1;
+    font-size: 40px;
+    align-items: center;
+    padding: 10px 20px;
+}
+
+#play i
+{
+    margin-left: 3.5px;
+}
+
+#play:hover{
+    background-color: rgb(28, 218, 192);
+    cursor: pointer;
+    transition: 2s;
+    transform: rotate(1.3deg);
+}
+
+.control-btn{
+    border-radius: none;
+    color: white;
+    border: none;
+    outline: none;
+    background: none;
+    font-size: 34px;
+    align-items: center;
+    padding: 10px 20px;
+}
+
+.control-btn:hover{
+    color: rgb(8, 8, 8);
+    cursor: pointer;
+}
+
+#music_img{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    /* width: 60%; */
+    max-width: 300px;
+    aspect-ratio: 1/1;
+    height: 200px;
+    object-position: top;
+    object-fit: cover;
+    border-radius: 10px;
+}
+
+#progress{
+    width: 300px;
+    height: 6px;
+    border-radius: 6px;
+    background-color: rgb(8, 8, 8);
+    color: rgb(80, 14, 105);
+    outline: none;
+}
+
+.time{
+    display: flex;
+    justify-content: space-between;
+    width: 300px;
+    font-family: 'Arial', sans-serif;
+    font-size: 14px;
+    color: white;
+}
+
+.volume{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-left: 10px;
+}
+
+.volume_icon{
+    font-size: 25px;
+    color: rgb(8, 8, 8);
+    cursor: pointer;
+}
+
+#volume1{
+    width: 300px;
+    height: 6px;
+    border-radius: 6px;
+    background-color: rgb(8, 8, 8);
+    color: rgb(151, 83, 175);
+    outline: none;
+    cursor: pointer;
+}
+
+
+@media (max-width: 480px) {
+    .music_player{
+        max-width: 90%;
+        width: 90%;
+    }
+
+    .control-btn{
+        transform: scale(0.8);
+    }
+
+    #volume{
+        width: 200px;
+    }
+}
