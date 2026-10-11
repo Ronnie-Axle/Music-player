@@ -31,9 +31,11 @@ search searches saved track records; it does not scan audio files on the device.
 
 1. Push this project to a GitHub repository and create a Railway project from
    that repository.
-2. In the Railway service's Variables settings, set `DATABASE_URL` to your
-   PostgreSQL connection URL. Use a rotated database password and keep the URL
-   out of source control.
+2. In the app service's Variables settings, set `DATABASE_URL` to your
+   PostgreSQL connection URL. If PostgreSQL is another Railway service, add a
+   reference such as `${{Postgres.DATABASE_URL}}`, replacing `Postgres` with
+   that service's name. Use a rotated database password and keep the URL out of
+   source control.
 3. Deploy the service. Railway uses the `Procfile` to start Uvicorn on the
    assigned `PORT`; the app listens on all interfaces and initializes the
    `downloads` table at startup.
