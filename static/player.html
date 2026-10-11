@@ -3,7 +3,6 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
@@ -13,6 +12,7 @@
   </head>
   <body>
     <div class="music_player">
+      <a class="back-link" href="/">← Home</a>
       <h1 id="music_player_title">Music Player</h1>
 
       <div id="music_player_image">
@@ -52,11 +52,30 @@
       </div>
 
       <div class="controls">
-        <button id="prev" class="control-btn">⏮</button>
-        <!-- <button id="play">⏯</button> -->
-        <button id="play"><i class="fa-solid fa-play"></i></button>
-        <button id="next" class="control-btn">⏭</button>
+        <button
+          id="download"
+          class="download-icon"
+          type="button"
+          aria-label="Save to Downloads"
+          title="Save to Downloads"
+          disabled
+        >
+          <i class="fa-solid fa-download" aria-hidden="true"></i>
+        </button>
+        <button id="prev" class="control-btn" disabled>⏮</button>
+        <button id="play" disabled><i class="fa-solid fa-play"></i></button>
+        <button id="next" class="control-btn" disabled>⏭</button>
+        <button
+          id="favorite"
+          class="favorite-btn"
+          type="button"
+          aria-label="Toggle favorite"
+          aria-pressed="false"
+          title="Toggle favorite"
+          disabled
+        >♡</button>
       </div>
+      <p id="download-status" role="status" aria-live="polite"></p>
       <br /><br />
 
       <div class="volume">
@@ -72,6 +91,7 @@
       </div>
     </div>
 
-    <script src="/static/js/player.js"></script>
+    <script src="/static/js/app_state.js"></script>
+    <script src="/static/js/player.js?v=5"></script>
   </body>
 </html>

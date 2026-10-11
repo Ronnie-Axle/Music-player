@@ -1,61 +1,174 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+from contextlib import asynccontextmanager
+from datetime import datetime
+from pathlib import Path
+import os
+
+import httpx
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from pathlib import Path
-from dotenv import load_dotenv
-import os
-import httpx 
+from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
+from starlette.concurrency import run_in_threadpool
 
 load_dotenv()
-app = FastAPI()
- 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-) 
+BASE_DIR = Path(__file__).resolve().parent
+DATABASE_URL = os.getenv("DATABASE_URL")
 
-class Trackout(BaseModel): #stripping the response to only the fields we need
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    if not DATABASE_URL:
+        raise RuntimeError("DATABASE_URL is required to start the application")
+
+    pool = ConnectionPool(
+        conninfo=DATABASE_URL,
+        min_size=1,
+        max_size=5,
+        open=False,
+        kwargs={"row_factory": dict_row},
+    )
+    try:
+        await run_in_threadpool(pool.open)
+        await run_in_threadpool(pool.wait)
+        await run_in_threadpool(initialize_database, pool)
+        app.state.database_pool = pool
+        yield
+    finally:
+        await run_in_threadpool(pool.close)
+
+
+app = FastAPI(lifespan=lifespan)
+
+
+class Trackout(BaseModel):
     id: str
     name: str
     artist_name: str
     audio: str
     image: str
 
-jamendo_client_ID = "a9ac9d54"
-spotify_client_ID = "c1b9cea00c0a4942b50513ade43e9175"
-SPOTIFY_CLIENT_SECRET = os.getenv("spotify_client_secret")  # Retrieve the Spotify client secret from environment variables
+
+class DownloadedTrack(Trackout):
+    downloaded_at: datetime
+
+
+def initialize_database(pool: ConnectionPool):
+    with pool.connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS downloads (
+                    id TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    artist_name TEXT NOT NULL,
+                    audio TEXT NOT NULL,
+                    image TEXT NOT NULL,
+                    downloaded_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+
+
+def persist_download(pool: ConnectionPool, track: Trackout):
+    with pool.connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                INSERT INTO downloads (id, name, artist_name, audio, image)
+                VALUES (%s, %s, %s, %s, %s)
+                ON CONFLICT(id) DO UPDATE SET
+                    name = excluded.name,
+                    artist_name = excluded.artist_name,
+                    audio = excluded.audio,
+                    image = excluded.image,
+                    downloaded_at = CURRENT_TIMESTAMP
+                RETURNING id, name, artist_name, audio, image, downloaded_at
+                """,
+                (track.id, track.name, track.artist_name, track.audio, track.image),
+            )
+            return cursor.fetchone()
+
+
+def read_downloads(pool: ConnectionPool):
+    with pool.connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT id, name, artist_name, audio, image, downloaded_at
+                FROM downloads
+                ORDER BY downloaded_at DESC, id DESC
+                """
+            )
+            return cursor.fetchall()
+
+
+JAMENDO_CLIENT_ID = "a9ac9d54"
+
 
 @app.get("/api/search", response_model=list[Trackout])
-async def get_songs(search: str, limit: int = 10):
-    url = f"https://api.jamendo.com/v3.0/tracks"
-    
+async def get_songs(
+    search: str = Query(min_length=1, max_length=100),
+    limit: int = Query(default=10, ge=1, le=50),
+):
+    search = search.strip()
+    if not search:
+        raise HTTPException(status_code=422, detail="Search cannot be blank")
+
+    url = "https://api.jamendo.com/v3.0/tracks"
     params = {
-        "client_id": jamendo_client_ID,
+        "client_id": JAMENDO_CLIENT_ID,
         "format": "json",
         "limit": limit,
         "namesearch": search,
-        "order": "popularity_total"
+        "order": "popularity_total",
     }
-    
-    async with httpx.AsyncClient() as client:
-        response = await client.get(url, params = params)
-        data = response.json()
-        return data["results"]
-    
-BASE_DIR = Path(__file__).resolve().parent
-  
+
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            response = await client.get(url, params=params)
+            response.raise_for_status()
+    except httpx.HTTPError as error:
+        raise HTTPException(
+            status_code=502,
+            detail="Music search service is unavailable. Please try again.",
+        ) from error
+
+    results = response.json().get("results")
+    if not isinstance(results, list):
+        raise HTTPException(
+            status_code=502,
+            detail="Music search service returned an invalid response.",
+        )
+    return results
+
+
+@app.post("/api/downloads", response_model=DownloadedTrack)
+async def save_download(track: Trackout, request: Request):
+    pool: ConnectionPool = request.app.state.database_pool
+    saved_track = await run_in_threadpool(persist_download, pool, track)
+
+    if saved_track is None:
+        raise RuntimeError(f"Download was not saved for track {track.id}")
+    return DownloadedTrack(**saved_track)
+
+
+@app.get("/api/downloads", response_model=list[DownloadedTrack])
+async def get_downloads(request: Request):
+    pool: ConnectionPool = request.app.state.database_pool
+    saved_tracks = await run_in_threadpool(read_downloads, pool)
+    return [DownloadedTrack(**track) for track in saved_tracks]
+
+
 app.mount("/static", StaticFiles(directory= BASE_DIR / "static"), name = "static")
 
 @app.get("/{full_path:path}")
 async def serve_spa(full_path: str):
     if full_path.startswith("api/"):
-        return {"error": "Not found"}
+        raise HTTPException(status_code=404, detail="Not found")
     if full_path.startswith("static/"):
-        return FileResponse(f"static/{full_path.split('/', 1)[1]}")
+        return FileResponse(BASE_DIR / "static" / full_path.split("/", 1)[1])
     return FileResponse(BASE_DIR / "static" / "landing_page.html")
 
 
@@ -64,43 +177,3 @@ if __name__ == "__main__":
     import uvicorn
     port = int(os.getenv("PORT", 8000))
     uvicorn.run("music_player:app", host="0.0.0.0", port=port)
-    
-
-    
-# async def get_spotify_access_token():   #generatin token to access spotify api
-#     async with httpx.AsyncClient() as client:
-#         response = await client.post(
-#             "https://accounts.spotify.com/api/token",
-#             data={"grant_type": "client_credentials"},
-#             auth=(spotify_client_ID, SPOTIFY_CLIENT_SECRET),
-#         )
-#         data = response.json()
-#         return data["access_token"]    
-#                                                         #httpxAsyncClient is used to make asynchronous HTTP requests, allowing the function to run in the background without blocking other operations. It automatically handles opening and closing the connection when done searching for the song and retrieving it from Spotify.
-# @app.get("/search", response_model=list[Trackout])      #with means open and close automatically
-# async def get_songs(search: str, limit: int = 10):      #async means asynchronous programming, no waiting it allows the function to run in the background without blocking other operations.
-#     url = f"https://api.spotify.com/v1"                         
-#     async with httpx.AsyncClient() as client:           #when am done searching the song and i get it spotify automatically closes the connection.
-#         access_token = await get_spotify_access_token()
-#         headers = {"Authorization": f"Bearer {access_token}"}  #Bearer means the holder.
-#         response = await client.get(f"{url}/search?q={search}&type=track&limit={limit}", headers=headers)
-        
-#         #debugging
-#         print("spotify debug info")
-#         print("Status code:", response.status_code)
-#         print("Raw Response Content:", response.text)
-        
-#         data = response.json()
-#         tracks = data.get("tracks", {}).get("items", [])
-#         return [
-#             Trackout(
-#                 id=track["id"],
-#                 name=track["name"],
-#                 artist_name=track["artists"][0]["name"] if track["artists"] else "",
-#                 album_name=track["album"]["name"] if track.get("album") else "",
-#                 audio=track["preview_url"] if track.get("preview_url") else "",
-#                 image=track["album"]["images"][0]["url"] if track.get("album") and track["album"].get("images") else "",
-#             )
-#             for track in tracks
-#         ]
-    

@@ -1,0 +1,7 @@
+README.md
+pyproject.toml
+music_player.egg-info/PKG-INFO
+music_player.egg-info/SOURCES.txt
+music_player.egg-info/dependency_links.txt
+music_player.egg-info/requires.txt
+music_player.egg-info/top_level.txt

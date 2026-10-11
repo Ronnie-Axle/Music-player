@@ -15,15 +15,18 @@
       <header>
         <div class="header_top">
           <h2>Home</h2>
-          <h3><i class="fa-brands fa-sistrix"></i></h3>
+          <h3 aria-hidden="true"><i class="fa-brands fa-sistrix"></i></h3>
         </div>
       </header>
-      <input
-        type="text"
-        placeholder="search music online"
-        class="search_bar"
-        id="search_bar"
-      /><br />
+      <div id="home-search">
+        <input
+          type="search"
+          placeholder="Search music online"
+          class="search_bar"
+          id="search_bar"
+          aria-label="Search music online"
+        />
+      </div>
 
       <main>
         <div class="main_body">
@@ -36,14 +39,15 @@
 
       <footer>
         <div class="footer_bottom">
-          <a href="#"><i class="fa-solid fa-house"></i><br />Home</a>
-          <a href="#"><i class="fa-solid fa-download"></i> <br />Download</a>
-          <a href="#"><i class="fa-brands fa-itunes"></i> <br />Library</a>
-          <a href="#"><i class="fa-solid fa-gear"></i> <br />Setting</a>
+          <a href="#home" data-page="home"><i class="fa-solid fa-house"></i><br />Home</a>
+          <a href="#downloads" data-page="downloads"><i class="fa-solid fa-download"></i> <br />Downloads</a>
+          <a href="#library" data-page="library"><i class="fa-brands fa-itunes"></i> <br />Library</a>
+          <a href="#settings" data-page="settings"><i class="fa-solid fa-gear"></i> <br />Settings</a>
         </div>
       </footer>
     </div>
 
-    <script src="/static/js/landing_page.js"></script>
+    <script src="/static/js/app_state.js"></script>
+    <script src="/static/js/landing_page.js?v=5"></script>
   </body>
 </html>

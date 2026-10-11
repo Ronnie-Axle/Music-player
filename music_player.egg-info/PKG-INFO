@@ -1,0 +1,26 @@
+Metadata-Version: 2.4
+Name: music-player
+Version: 0.1.0
+Summary: Add your description here
+Requires-Python: >=3.12
+Description-Content-Type: text/markdown
+Requires-Dist: aiosqlite>=0.22.1
+Requires-Dist: fastapi>=0.139.0
+Requires-Dist: fastapi-users[sqlalchemy]>=15.0.5
+Requires-Dist: httpx>=0.28.1
+Requires-Dist: python-dotenv>=1.2.2
+Requires-Dist: uvicorn>=0.51.0
+
+# Music Player
+
+## Saved downloads
+
+The player stores saved track metadata and the source audio URL in a local SQLite
+database at `music_player.sqlite3`. The database table is initialized when the
+FastAPI app starts. Use **Save to Downloads** on the player, then open
+**Downloads** in the footer to view saved tracks.
+
+This saves a track to the app's library; it does not download or host the audio
+file. Audio remains available from its Jamendo source URL. The saved library is
+shared by everyone using this app instance because the project does not
+currently have user accounts.
